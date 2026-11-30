@@ -1,7 +1,7 @@
 import * as db from './db.js';
 import { openPdf } from './pdf.js';
 import { parsePdf, PARSER_V } from './parse.js';
-import { PEN_SIZE, strokePath, livePath, hitStroke } from './ink.js';
+import { PEN_SIZE, drawStroke, drawSegments, hitStroke } from './ink.js';
 import { grade } from './grade.js';
 import { buildReport } from './report.js';
 
@@ -347,11 +347,10 @@ export async function openExam(root, id, goBack) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(pg.rs, 0, 0, pg.rs, -x0 * pg.rs, -y0 * pg.rs);
-    ctx.fillStyle = '#111';
     for (const stroke of st.strokes[pg.i]) {
       const b = stroke.bb;
       if (b && (b[2] < x0 - 3 || b[0] > x1 + 3 || b[3] < y0 - 3 || b[1] > y1 + 3)) continue;
-      ctx.fill(strokePath(stroke));
+      drawStroke(ctx, stroke);
     }
   }
 
@@ -493,7 +492,7 @@ export async function openExam(root, id, goBack) {
   }
 
   // 번호 글자에 가까우면 그 선지, 아니면 선지 문장 영역 안이면 그 선지
-  function choiceAt(x, y) {
+  function choiceAt(x, y, numberOnly) {
     const hit = pageAt(x, y);
     if (!hit) return null;
     const rad = 18 / s;
@@ -502,7 +501,7 @@ export async function openExam(root, id, goBack) {
       const d = (hit.px - (c.x + c.w / 2)) ** 2 + (hit.py - (c.y + c.h / 2)) ** 2;
       if (d <= bd) { bd = d; best = c; }
     }
-    if (best) return best;
+    if (best || numberOnly) return best;
     let ba = Infinity;
     for (const c of hit.pg.choices) {
       const r = c.r;
@@ -563,12 +562,15 @@ export async function openExam(root, id, goBack) {
     const pg = hit.pg;
     if (!pg.ink || !pg.pdf) return false;
     attachLive(pg);
+    const pen = e.pointerType === 'pen';
     cur = {
       mode: 'pen', id: e.pointerId, pg,
-      stroke: { size: PEN_SIZE, sim: e.pointerType !== 'pen', pts: [] },
+      stroke: { size: PEN_SIZE, pts: [] },
       len: 0, t0: performance.now(), x0: e.clientX, y0: e.clientY,
-      downChoice: choiceAt(e.clientX, e.clientY) || hitOf(e.target),
-      raf: 0, box: null,
+      // 펜으로 글씨를 쓰다 찍은 점이 마킹되지 않게: 펜은 번호 동그라미를 톡 칠 때만 마킹
+      downChoice: pen ? choiceAt(e.clientX, e.clientY, true) : choiceAt(e.clientX, e.clientY) || hitOf(e.target),
+      downInput: e.target.closest?.('input') || null,
+      raf: 0, box: null, drawn: 0,
     };
     addPoints(e);
     return true;
@@ -582,85 +584,62 @@ export async function openExam(root, id, goBack) {
     for (const ev of evs) {
       const x = (ev.clientX - r.left) / s;
       const y = (ev.clientY - r.top) / s;
-      const pr = ev.pointerType === 'pen' ? Math.max(0.05, ev.pressure || 0.5) : 0.5;
       const n = p.length;
-      if (n >= 3 && Math.abs(p[n - 3] - x) < 0.04 && Math.abs(p[n - 2] - y) < 0.04) continue;
+      if (n >= 3 && Math.abs(p[n - 3] - x) < 0.03 && Math.abs(p[n - 2] - y) < 0.03) continue;
       cur.len += Math.hypot(ev.clientX - (cur.lx ?? cur.x0), ev.clientY - (cur.ly ?? cur.y0));
       cur.lx = ev.clientX;
       cur.ly = ev.clientY;
-      p.push(Math.round(x * 100) / 100, Math.round(y * 100) / 100, Math.round(pr * 100) / 100);
+      p.push(Math.round(x * 100) / 100, Math.round(y * 100) / 100, 0.5);
       const b = cur.box;
       if (!b) cur.box = [x, y, x, y];
       else { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); }
     }
-    // Pencil이 가려는 방향을 예측한 점 1~2개: 미리보기에만 쓰고 저장하지 않음 (선 끝이 펜끝을 더 가깝게 따라옴)
-    cur.pred = [];
-    if (e.pointerType === 'pen' && e.getPredictedEvents && p.length >= 6) {
-      let pe = [];
-      try { pe = e.getPredictedEvents() || []; } catch { pe = []; }
-      const lx = p[p.length - 3], ly = p[p.length - 2];
-      for (const ev of pe.slice(0, 2)) {
-        const x = (ev.clientX - r.left) / s, y = (ev.clientY - r.top) / s;
-        if (!(Math.hypot((x - lx) * s, (y - ly) * s) <= 28)) break; // 크게 빗나간 예측은 버림
-        cur.pred.push(x, y, Math.max(0.05, ev.pressure || 0.5));
-      }
+    // 새로 들어온 구간만 바로 그린다 (다음 화면 갱신을 기다리지 않음 → 펜끝을 바짝 따라옴)
+    const n = p.length / 3;
+    if (n > cur.drawn) {
+      const { pg } = cur;
+      lctx.setTransform(pg.rs, 0, 0, pg.rs, -pg.win[0] * pg.rs, -pg.win[1] * pg.rs);
+      drawSegments(lctx, cur.stroke, cur.drawn);
+      cur.drawn = n;
     }
-    if (!cur.raf) cur.raf = requestAnimationFrame(paintLive);
   }
 
-  // 획이 지나간 영역만 지우고 다시 그려 프레임 비용을 작게 유지
   function dirtyRect(pg, box) {
     const pad = PEN_SIZE * 2 + 3;
     const [x0, y0] = pg.win;
     return [(box[0] - pad - x0) * pg.rs, (box[1] - pad - y0) * pg.rs, (box[2] - box[0] + pad * 2) * pg.rs, (box[3] - box[1] + pad * 2) * pg.rs];
   }
 
-  function paintLive() {
-    if (!cur || cur.mode !== 'pen') return;
-    cur.raf = 0;
-    const { pg } = cur;
-    // 지우는 영역에 예측 점 범위까지 포함 (박스는 커지기만 하므로 이전 프레임의 예측 잔상도 함께 지워짐)
-    if (cur.pred?.length) {
-      const bx = cur.box;
-      for (let i = 0; i < cur.pred.length; i += 3) {
-        bx[0] = Math.min(bx[0], cur.pred[i]); bx[2] = Math.max(bx[2], cur.pred[i]);
-        bx[1] = Math.min(bx[1], cur.pred[i + 1]); bx[3] = Math.max(bx[3], cur.pred[i + 1]);
-      }
-    }
-    const [dx, dy, dw, dh] = dirtyRect(pg, cur.box);
-    lctx.setTransform(1, 0, 0, 1, 0, 0);
-    lctx.clearRect(dx, dy, dw, dh);
-    lctx.setTransform(pg.rs, 0, 0, pg.rs, -pg.win[0] * pg.rs, -pg.win[1] * pg.rs);
-    lctx.fillStyle = '#111';
-    const withPred = cur.pred?.length ? { ...cur.stroke, pts: cur.stroke.pts.concat(cur.pred) } : cur.stroke;
-    lctx.fill(livePath(withPred));
-  }
-
   function endStroke(cancelled) {
     const c = cur;
     cur = null;
-    cancelAnimationFrame(c.raf);
     const { pg } = c;
+    const short = c.len < 6 && performance.now() - c.t0 < 350;
+    const keep = c.stroke.pts.length && !(cancelled && c.stroke.pts.length < 6) && !(short && tool === 'pen' && (c.downChoice || c.downInput));
+    // 먼저 본 그림에 옮겨 그린 뒤 임시 캔버스를 지워 깜빡임이 없게
+    if (keep && pg.ink && pg.win) {
+      const ctx = pg.ink.getContext('2d');
+      ctx.setTransform(pg.rs, 0, 0, pg.rs, -pg.win[0] * pg.rs, -pg.win[1] * pg.rs);
+      drawStroke(ctx, c.stroke);
+    }
     if (c.box && pg.win) {
       const [dx, dy, dw, dh] = dirtyRect(pg, c.box);
       lctx.setTransform(1, 0, 0, 1, 0, 0);
       lctx.clearRect(dx, dy, dw, dh);
     }
     live.remove();
-    if (!c.stroke.pts.length || (cancelled && c.stroke.pts.length < 6)) return;
-    // 번호/선지를 짧게 톡 친 경우: 필기가 아니라 마킹
-    if (c.len < 6 && performance.now() - c.t0 < 350 && c.downChoice && tool === 'pen') return setMark(c.downChoice.n, c.downChoice.c);
+    if (!keep) {
+      if (short && !cancelled && tool === 'pen') {
+        if (c.downInput) c.downInput.focus(); // 펜으로 입력칸을 톡 치면 키보드
+        else if (c.downChoice) setMark(c.downChoice.n, c.downChoice.c); // 번호를 톡 치면 마킹
+      }
+      return;
+    }
     const n = c.stroke.pts.length / 3;
     const ms = Math.round(performance.now() - c.t0);
     stats.last = { n, ms, dt: n > 1 ? +(ms / (n - 1)).toFixed(1) : 0 };
     st.strokes[pg.i].push(c.stroke);
     pushUndo({ t: 'add', i: pg.i, stroke: c.stroke });
-    if (pg.ink && pg.win) {
-      const ctx = pg.ink.getContext('2d');
-      ctx.setTransform(pg.rs, 0, 0, pg.rs, -pg.win[0] * pg.rs, -pg.win[1] * pg.rs);
-      ctx.fillStyle = '#111';
-      ctx.fill(strokePath(c.stroke));
-    }
     save();
   }
 
@@ -805,6 +784,12 @@ export async function openExam(root, id, goBack) {
   }
 
   function onTouch(e) {
+    // 펜슬 터치는 시험지 안에서 브라우저 기본 동작을 막는다: 손글씨→글자 변환(Scribble), 글자 선택, 복사 메뉴
+    if ((e.type === 'touchstart' || e.type === 'touchmove') && e.cancelable) {
+      for (const t of e.changedTouches) {
+        if (t.touchType === 'stylus' && scroller.contains(t.target)) { e.preventDefault(); break; }
+      }
+    }
     if (e.type === 'touchstart') {
       let onInput = false;
       for (const t of e.changedTouches) {
@@ -852,17 +837,21 @@ export async function openExam(root, id, goBack) {
     }
   }
   // 터치 이벤트는 창 전체에서 받는다. 처음 닿았던 캔버스가 다시 그려지며 사라지면 scroller까지 전달되지 않기 때문
-  addEventListener('touchstart', onTouch, { passive: true, capture: true });
+  addEventListener('touchstart', onTouch, { passive: false, capture: true });
   addEventListener('touchmove', onTouch, { passive: false, capture: true });
   // 손을 뗀 곳이 어디든(화면 밖 포함) 받도록 창 전체에서 듣는다
   addEventListener('touchend', onTouch, { passive: true, capture: true });
   addEventListener('touchcancel', onTouch, { passive: true, capture: true });
 
+  const noSelect = (e) => { if (!e.target.closest?.('input, textarea')) e.preventDefault(); };
+  document.addEventListener('selectstart', noSelect);
+  document.addEventListener('contextmenu', noSelect);
+
   const canInk = () => st.status === 'running';
 
   scroller.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('input')) return;
-    document.activeElement?.blur?.();
+    if (e.target.closest('input') && e.pointerType !== 'pen') return;
+    if (!e.target.closest('input')) document.activeElement?.blur?.();
     if (e.pointerType === 'touch') return; // 손가락은 위 touch 이벤트로 처리
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (e.pointerType === 'pen') {
@@ -1111,6 +1100,8 @@ export async function openExam(root, id, goBack) {
     io.disconnect();
     removeEventListener('resize', onResize);
     removeEventListener('pagehide', flush);
+    document.removeEventListener('selectstart', noSelect);
+    document.removeEventListener('contextmenu', noSelect);
     removeEventListener('touchstart', onTouch, true);
     removeEventListener('touchmove', onTouch, true);
     removeEventListener('touchend', onTouch, true);

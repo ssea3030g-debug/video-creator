@@ -1,54 +1,76 @@
-import { getStroke } from 'perfect-freehand';
-
-// 단위는 PDF 포인트(pt). 줌과 무관하게 선이 선명하도록 벡터로 저장한다.
-export const PEN_SIZE = 1.9;
+// 필기: 굵기가 일정한 볼펜 선. 단위는 PDF 포인트(pt)라서 확대해도 선명하다.
+// 받은 점을 그대로 잇고(지연·뭉개짐 없음), 점 사이만 부드러운 곡선으로 연결한다.
+export const PEN_SIZE = 1.25;
+export const INK = '#111';
 const cache = new WeakMap();
 
-function opts(st, last) {
-  return {
-    size: st.size,
-    thinning: st.sim ? 0.3 : 0.5,
-    smoothing: 0.5,
-    streamline: last ? 0.4 : 0.5,
-    simulatePressure: st.sim,
-    last,
-  };
-}
-
-const avg = (a, b) => (a + b) / 2;
-function svgPath(pts) {
-  const n = pts.length;
-  if (n < 4) return '';
-  let a = pts[0], b = pts[1];
-  const c = pts[2];
-  let d = `M${a[0].toFixed(2)},${a[1].toFixed(2)} Q${b[0].toFixed(2)},${b[1].toFixed(2)} ${avg(b[0], c[0]).toFixed(2)},${avg(b[1], c[1]).toFixed(2)} T`;
-  for (let i = 2; i < n - 1; i++) {
-    a = pts[i];
-    b = pts[i + 1];
-    d += `${avg(a[0], b[0]).toFixed(2)},${avg(a[1], b[1]).toFixed(2)} `;
-  }
-  return d + 'Z';
-}
-
-function toPts(flat) {
-  const out = [];
-  for (let i = 0; i < flat.length; i += 3) out.push([flat[i], flat[i + 1], flat[i + 2]]);
-  return out;
-}
-
-/** 완성된 획의 Path2D (캐시) */
+/** 완성된 획의 중심선 Path2D (캐시) */
 export function strokePath(st) {
   let p = cache.get(st);
-  if (!p) {
-    p = new Path2D(svgPath(getStroke(toPts(st.pts), opts(st, true))));
-    cache.set(st, p);
+  if (p) return p;
+  const a = st.pts;
+  p = new Path2D();
+  const n = a.length / 3;
+  if (n >= 2) {
+    p.moveTo(a[0], a[1]);
+    for (let i = 1; i < n - 1; i++) {
+      const x = a[i * 3], y = a[i * 3 + 1];
+      p.quadraticCurveTo(x, y, (x + a[i * 3 + 3]) / 2, (y + a[i * 3 + 4]) / 2);
+    }
+    p.lineTo(a[(n - 1) * 3], a[(n - 1) * 3 + 1]);
   }
+  cache.set(st, p);
   return p;
 }
 
-/** 그리는 중인 획의 Path2D (매 프레임 새로 계산) */
-export function livePath(st) {
-  return new Path2D(svgPath(getStroke(toPts(st.pts), opts(st, false))));
+export function setPen(ctx, size) {
+  ctx.strokeStyle = INK;
+  ctx.fillStyle = INK;
+  ctx.lineWidth = size;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+}
+
+/** 획 하나 그리기 (점 하나짜리는 동그란 점) */
+export function drawStroke(ctx, st) {
+  setPen(ctx, st.size);
+  if (st.pts.length <= 3) {
+    ctx.beginPath();
+    ctx.arc(st.pts[0], st.pts[1], st.size / 2, 0, Math.PI * 2);
+    ctx.fill();
+  } else ctx.stroke(strokePath(st));
+}
+
+/** 쓰는 도중: 새로 들어온 구간만 덧그린다. from = 이미 그린 점 개수 */
+export function drawSegments(ctx, st, from) {
+  const a = st.pts;
+  const n = a.length / 3;
+  setPen(ctx, st.size);
+  if (n === 1) {
+    ctx.beginPath();
+    ctx.arc(a[0], a[1], st.size / 2, 0, Math.PI * 2);
+    ctx.fill();
+    return;
+  }
+  ctx.beginPath();
+  for (let i = Math.max(1, from); i < n; i++) {
+    const px = a[(i - 1) * 3], py = a[(i - 1) * 3 + 1];
+    const x = a[i * 3], y = a[i * 3 + 1];
+    if (i === 1) {
+      ctx.moveTo(px, py);
+      ctx.lineTo((px + x) / 2, (py + y) / 2);
+    } else {
+      const qx = a[(i - 2) * 3], qy = a[(i - 2) * 3 + 1];
+      ctx.moveTo((qx + px) / 2, (qy + py) / 2);
+      ctx.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2);
+    }
+  }
+  // 펜끝까지 바로 이어서 지연이 느껴지지 않게
+  const lx = a[(n - 1) * 3], ly = a[(n - 1) * 3 + 1];
+  const mx = (a[(n - 2) * 3] + lx) / 2, my = (a[(n - 2) * 3 + 1] + ly) / 2;
+  ctx.moveTo(mx, my);
+  ctx.lineTo(lx, ly);
+  ctx.stroke();
 }
 
 export function bbox(st) {

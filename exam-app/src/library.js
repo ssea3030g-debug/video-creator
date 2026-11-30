@@ -185,7 +185,7 @@ export async function openLibrary(root, go) {
 
     if (!view) {
       const mockN = all.filter((p) => groupOf(p) === 'mock' && !p.hidden).length;
-      const njeN = all.filter((p) => groupOf(p) === 'nje').length;
+      const njeN = all.filter((p) => groupOf(p) === 'nje' && !p.hidden).length;
       body.innerHTML = `<div class="sessions">
         <button class="sess" data-sess="mock">${pixelLogo('paper')}<b>시험지</b><span>${SESSIONS.mock.sub} · ${mockN}개</span></button>
         <button class="sess" data-sess="nje">${pixelLogo('nje')}<b>N제</b><span>${SESSIONS.nje.sub} · ${njeN}개</span></button>

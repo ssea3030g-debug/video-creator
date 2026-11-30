@@ -76,30 +76,35 @@
     "file": "papers/paper-5-1.pdf",
     "name": "N제 2차 · 인문",
     "group": "nje",
-    "noTimer": true
+    "noTimer": true,
+    "hidden": true
   },
   {
     "file": "papers/paper-5-2.pdf",
     "name": "N제 2차 · 사회(법)",
     "group": "nje",
-    "noTimer": true
+    "noTimer": true,
+    "hidden": true
   },
   {
     "file": "papers/paper-5-3.pdf",
     "name": "N제 2차 · 사회(경제·정치)",
     "group": "nje",
-    "noTimer": true
+    "noTimer": true,
+    "hidden": true
   },
   {
     "file": "papers/paper-5-4.pdf",
     "name": "N제 2차 · 과학·기술",
     "group": "nje",
-    "noTimer": true
+    "noTimer": true,
+    "hidden": true
   },
   {
     "file": "papers/paper-5-5.pdf",
     "name": "N제 2차 · 예술",
     "group": "nje",
-    "noTimer": true
+    "noTimer": true,
+    "hidden": true
   }
 ]

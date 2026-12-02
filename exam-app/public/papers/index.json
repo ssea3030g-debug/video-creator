@@ -111,5 +111,10 @@
     "file": "papers/paper-geo-1.pdf",
     "name": "기하 공간좌표 모의고사 (33문항)",
     "group": "mock"
+  },
+  {
+    "file": "papers/paper-geo-2.pdf",
+    "name": "기하 평면벡터·공간좌표 모의고사 (54문항)",
+    "group": "mock"
   }
 ]

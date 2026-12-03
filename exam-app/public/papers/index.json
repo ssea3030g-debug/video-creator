@@ -118,6 +118,11 @@
     "group": "geo"
   },
   {
+    "file": "papers/paper-phys-tanseong.pdf",
+    "name": "Course 13 탄성파의 성질",
+    "group": "phys"
+  },
+  {
     "file": "papers/paper-phys-doppler.pdf",
     "name": "Course 14 도플러 효과",
     "group": "phys"

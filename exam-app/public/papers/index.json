@@ -118,17 +118,17 @@
     "group": "geo"
   },
   {
-    "file": "papers/paper-phys-tanseong.pdf",
-    "name": "Course 13 탄성파의 성질",
+    "file": "papers/paper-phys-tanseong-2.pdf",
+    "name": "Course 13 탄성파의 성질 (등급 UP 포함)",
     "group": "phys"
   },
   {
-    "file": "papers/paper-phys-doppler.pdf",
+    "file": "papers/paper-phys-doppler-2.pdf",
     "name": "Course 14 도플러 효과",
     "group": "phys"
   },
   {
-    "file": "papers/paper-phys-wave15.pdf",
+    "file": "papers/paper-phys-wave15-2.pdf",
     "name": "Course 15 음파의 간섭",
     "group": "phys"
   },

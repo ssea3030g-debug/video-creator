@@ -121,5 +121,10 @@
     "file": "papers/paper-phys-doppler.pdf",
     "name": "물리Ⅰ 도플러 효과 모의고사 (개념 정리 + 44문항)",
     "group": "mock"
+  },
+  {
+    "file": "papers/paper-phys-wave15.pdf",
+    "name": "물리Ⅰ 음파의 간섭 모의고사 (Course 15 · 24문항)",
+    "group": "mock"
   }
 ]

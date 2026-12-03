@@ -128,6 +128,11 @@
     "group": "phys"
   },
   {
+    "file": "papers/paper-phys-course11.pdf",
+    "name": "Course 11 비가역 현상과 엔트로피",
+    "group": "phys"
+  },
+  {
     "file": "papers/paper-phys-course12.pdf",
     "name": "Course 12 용수철 진자와 단진동",
     "group": "phys"

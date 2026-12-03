@@ -126,5 +126,10 @@
     "file": "papers/paper-phys-wave15.pdf",
     "name": "물리Ⅰ 음파의 간섭 모의고사 (Course 15 · 24문항)",
     "group": "mock"
+  },
+  {
+    "file": "papers/paper-phys-tanseong.pdf",
+    "name": "물리Ⅰ 탄성파의 성질 모의고사 (Course 13)",
+    "group": "mock"
   }
 ]

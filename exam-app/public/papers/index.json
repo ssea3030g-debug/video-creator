@@ -118,6 +118,16 @@
     "group": "geo"
   },
   {
+    "file": "papers/paper-phys-course09.pdf",
+    "name": "Course 09 열역학 법칙 + 등급 UP",
+    "group": "phys"
+  },
+  {
+    "file": "papers/paper-phys-course10.pdf",
+    "name": "Course 10 열기관과 열효율",
+    "group": "phys"
+  },
+  {
     "file": "papers/paper-phys-course12.pdf",
     "name": "Course 12 용수철 진자와 단진동",
     "group": "phys"

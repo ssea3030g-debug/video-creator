@@ -116,5 +116,10 @@
     "file": "papers/paper-geo-2.pdf",
     "name": "기하 평면벡터·공간좌표 모의고사 (54문항)",
     "group": "mock"
+  },
+  {
+    "file": "papers/paper-phys-doppler.pdf",
+    "name": "물리Ⅰ 도플러 효과 모의고사 (개념 정리 + 44문항)",
+    "group": "mock"
   }
 ]

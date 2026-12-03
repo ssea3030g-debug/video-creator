@@ -118,6 +118,11 @@
     "group": "geo"
   },
   {
+    "file": "papers/paper-phys-course12.pdf",
+    "name": "Course 12 용수철 진자와 단진동",
+    "group": "phys"
+  },
+  {
     "file": "papers/paper-phys-tanseong-2.pdf",
     "name": "Course 13 탄성파의 성질 (등급 UP 포함)",
     "group": "phys"

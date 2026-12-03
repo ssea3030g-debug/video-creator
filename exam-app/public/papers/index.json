@@ -131,5 +131,10 @@
     "file": "papers/paper-phys-wave15.pdf",
     "name": "Course 15 음파의 간섭",
     "group": "phys"
+  },
+  {
+    "file": "papers/paper-phys-course16.pdf",
+    "name": "Course 16 정상파와 악기 (등급 UP 포함)",
+    "group": "phys"
   }
 ]

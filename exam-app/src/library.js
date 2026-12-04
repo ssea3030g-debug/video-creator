@@ -53,8 +53,8 @@ export async function seedBuiltin(onProgress) {
     const hit = byFile.get(rec.src);
     if (!hit) continue;
     const group = hit.it.group || 'mock';
-    if (hit.it.name !== rec.name || rec.order !== hit.order || rec.group !== group || !!rec.hidden !== !!hit.it.hidden) {
-      await db.put('papers', rec.id, { ...rec, name: hit.it.name, order: hit.order, group, hidden: !!hit.it.hidden });
+    if (hit.it.name !== rec.name || rec.order !== hit.order || rec.group !== group || !!rec.hidden !== !!hit.it.hidden || !!rec.noTimer !== !!hit.it.noTimer) {
+      await db.put('papers', rec.id, { ...rec, name: hit.it.name, order: hit.order, group, hidden: !!hit.it.hidden, noTimer: !!hit.it.noTimer });
     }
   }
   for (const rec of await db.all('papers')) {

@@ -133,7 +133,7 @@ export async function openExam(root, id, goBack) {
     layer.style.height = h + 'px';
     el.append(layer);
     stack.append(el);
-    pages.push({ i, w, h, el, layer, pdf: null, ink: null, win: null, rs: 0, visible: false, token: 0, proxy: null, choices: [], inputs: [] });
+    pages.push({ i, w, h, el, layer, pdf: null, ink: null, win: null, rs: 0, visible: false, near: false, token: 0, proxy: null, choices: [], inputs: [] });
     if (!st.strokes[i]) st.strokes[i] = [];
   }
   for (const q of parsed.questions) {
@@ -313,7 +313,10 @@ export async function openExam(root, id, goBack) {
   function plan(pg) {
     let rs = s * dpr;
     if (pg.w * pg.h * rs * rs <= MAX_PX) return { win: [0, 0, pg.w, pg.h], rs };
-    const win = visRect(pg, 0.3);
+    // 한도를 조금(약 20%까지) 넘는 정도면 해상도를 살짝 낮춰 페이지 전체를 그린다 → 화면 밖 페이지도 미리 그려 둘 수 있음
+    const fullRs = Math.sqrt(MAX_PX / (pg.w * pg.h));
+    if (fullRs >= rs * 0.8) return { win: [0, 0, pg.w, pg.h], rs: fullRs };
+    const win = visRect(pg, 0.6);
     const area = (win[2] - win[0]) * (win[3] - win[1]);
     if (area * rs * rs > MAX_PX) rs = Math.sqrt(MAX_PX / area);
     return { win, rs };
@@ -370,7 +373,7 @@ export async function openExam(root, id, goBack) {
     pg.proxy ||= await doc.getPage(pg.i + 1);
     if (token !== pg.token || !pg.visible) return;
     const pdfC = makeCanvas('pdf', win, rs);
-    const inkC = makeCanvas('ink', win, rs);
+    const inkC = pg.near ? makeCanvas('ink', win, rs) : null;
     pg.task?.cancel?.();
     const task = pg.proxy.render({
       canvasContext: pdfC.getContext('2d'),
@@ -387,12 +390,13 @@ export async function openExam(root, id, goBack) {
     const prev = { win: pg.win, rs: pg.rs };
     pg.win = win;
     pg.rs = rs;
-    drawInk(pg, inkC);
+    if (inkC) drawInk(pg, inkC);
     // 필기 중인 페이지는 캔버스를 바꾸지 않고 나중에 다시 시도
     if (cur?.pg === pg) {
       pg.win = prev.win;
       pg.rs = prev.rs;
-      inkC.width = pdfC.width = 0;
+      if (inkC) inkC.width = 0;
+      pdfC.width = 0;
       setTimeout(() => renderPage(pg), 400);
       return;
     }
@@ -400,10 +404,26 @@ export async function openExam(root, id, goBack) {
     pg.ink?.remove();
     for (const c of [pg.pdf, pg.ink]) if (c) c.width = c.height = 0;
     pg.el.prepend(pdfC);
-    pdfC.after(inkC);
     pg.pdf = pdfC;
-    pg.ink = inkC;
+    pg.ink = null;
+    if (inkC) { pdfC.after(inkC); pg.ink = inkC; }
     place(pg);
+  }
+
+  // 필기용 캔버스는 화면에 가까워졌을 때 만들고, 멀어지면 버린다
+  function ensureInk(pg) {
+    if (pg.ink || !pg.pdf || !pg.win) return;
+    const c = makeCanvas('ink', pg.win, pg.rs);
+    drawInk(pg, c);
+    pg.pdf.after(c);
+    pg.ink = c;
+    place(pg);
+  }
+  function dropInk(pg) {
+    if (!pg.ink || cur?.pg === pg) return;
+    pg.ink.width = pg.ink.height = 0;
+    pg.ink.remove();
+    pg.ink = null;
   }
 
   function release(pg) {
@@ -432,6 +452,7 @@ export async function openExam(root, id, goBack) {
     rt = setTimeout(run, delay);
   };
 
+  // 미리 그리는 범위(넓게): 화면 위·아래 한 화면 분량까지 PDF를 먼저 그려 둔다 → 스크롤해도 빈 종이가 보이지 않음
   const io = new IntersectionObserver(
     (ents) => {
       for (const e of ents) {
@@ -440,7 +461,18 @@ export async function openExam(root, id, goBack) {
         pg.visible ? renderPage(pg) : release(pg);
       }
     },
-    { root: scroller, rootMargin: '15% 0px' }
+    { root: scroller, rootMargin: '120% 0px' }
+  );
+  // 가까운 범위: 이 안의 페이지만 필기용 캔버스를 갖는다
+  const ioNear = new IntersectionObserver(
+    (ents) => {
+      for (const e of ents) {
+        const pg = pages[[...stack.children].indexOf(e.target)];
+        pg.near = e.isIntersecting;
+        pg.near ? ensureInk(pg) : dropInk(pg);
+      }
+    },
+    { root: scroller, rootMargin: '20% 0px' }
   );
 
   function applyScale(ns) {
@@ -474,7 +506,7 @@ export async function openExam(root, id, goBack) {
   const lctx = live.getContext('2d', { desynchronized: true });
 
   applyScale(fit());
-  pages.forEach((pg) => io.observe(pg.el));
+  pages.forEach((pg) => { io.observe(pg.el); ioNear.observe(pg.el); });
   const onResize = () => {
     applyScale(fit() * z);
     scheduleRender(200);
@@ -511,6 +543,19 @@ export async function openExam(root, id, goBack) {
     }
     return best;
   }
+
+  // 펜이 인쇄된 번호 동그라미(①~⑤) '안'에 닿았는지: 측정한 원의 경계 + 약간의 여유(1.5px)
+  function circleHitAt(hit) {
+    const tol = 1.5 / s;
+    for (const c of hit.pg.choices) {
+      const gx = c.x + c.w / 2, gy = c.y + c.h / 2;
+      if (Math.hypot(hit.px - gx, hit.py - gy) > 12) continue; // 멀면 측정하지 않음
+      const m = circleOf(hit.pg, c.n, c);
+      if (Math.hypot(hit.px - m.cx, hit.py - m.cy) <= m.d / 2 + tol) return c;
+    }
+    return null;
+  }
+  let ignoreClickUntil = 0;
 
   let lastMark = { k: '', t: 0 };
   function setMark(n, c) {
@@ -560,6 +605,7 @@ export async function openExam(root, id, goBack) {
 
   function startStroke(e, hit) {
     const pg = hit.pg;
+    ensureInk(pg);
     if (!pg.ink || !pg.pdf) return false;
     attachLive(pg);
     const pen = e.pointerType === 'pen';
@@ -568,7 +614,7 @@ export async function openExam(root, id, goBack) {
       stroke: { size: PEN_SIZE, pts: [] },
       len: 0, t0: performance.now(), x0: e.clientX, y0: e.clientY,
       // 펜으로 글씨를 쓰다 찍은 점이 마킹되지 않게: 펜은 번호 동그라미를 톡 칠 때만 마킹
-      downChoice: pen ? choiceAt(e.clientX, e.clientY, true) : choiceAt(e.clientX, e.clientY) || hitOf(e.target),
+      downChoice: pen ? null : choiceAt(e.clientX, e.clientY) || hitOf(e.target),
       downInput: e.target.closest?.('input') || null,
       raf: 0, box: null, drawn: 0,
     };
@@ -847,6 +893,7 @@ export async function openExam(root, id, goBack) {
   document.addEventListener('selectstart', noSelect);
   document.addEventListener('contextmenu', noSelect);
 
+  let penMarkId = null; // 번호를 눌러 마킹한 펜 접촉 id
   const canInk = () => st.status === 'running';
 
   scroller.addEventListener('pointerdown', (e) => {
@@ -862,6 +909,15 @@ export async function openExam(root, id, goBack) {
     if (!canInk()) return;
     const hit = pageAt(e.clientX, e.clientY);
     if (!hit) return;
+    if (e.pointerType === 'pen' && tool === 'pen' && !(e.buttons & 32) && st.status === 'running') {
+      const c = circleHitAt(hit);
+      if (c) {
+        setMark(c.n, c.c); // 닿는 순간 표시
+        ignoreClickUntil = performance.now() + 100000; // 이 펜 접촉이 끝날 때까지 click 무시
+        penMarkId = e.pointerId;
+        return;
+      }
+    }
     scroller.setPointerCapture?.(e.pointerId);
     const erasing = tool === 'eraser' || (e.pointerType === 'pen' && (e.buttons & 32));
     if (erasing) {
@@ -897,6 +953,7 @@ export async function openExam(root, id, goBack) {
     if (e.pointerType === 'pen') {
       penIds.delete(e.pointerId);
       penSeenAt = performance.now();
+      if (penMarkId === e.pointerId) { penMarkId = null; ignoreClickUntil = performance.now() + 400; }
     }
     if (cur && cur.id === e.pointerId) {
       if (cur.mode === 'pen') {
@@ -1098,6 +1155,7 @@ export async function openExam(root, id, goBack) {
     clearTimeout(rt);
     clearTimeout(saveT);
     io.disconnect();
+    ioNear.disconnect();
     removeEventListener('resize', onResize);
     removeEventListener('pagehide', flush);
     document.removeEventListener('selectstart', noSelect);
@@ -1119,7 +1177,7 @@ export async function openExam(root, id, goBack) {
   root.querySelector('.exam').addEventListener('click', async (e) => {
     if (e.target === sheet) { sheet.hidden = true; return; } // 바깥을 누르면 닫기
     const hit = hitOf(e.target);
-    if (hit) return setMark(hit.n, hit.c);
+    if (hit) { if (performance.now() < ignoreClickUntil) return; return setMark(hit.n, hit.c); }
     const mk = e.target.closest('[data-mark]');
     if (mk) {
       const [n, c] = mk.dataset.mark.split(':').map(Number);
@@ -1194,5 +1252,5 @@ export async function openExam(root, id, goBack) {
 
   setStatus();
   if (st.status === 'running' && !noTimer && remaining() <= 0) finish();
-  window.__exam = { st, pages, parsed, get s() { return s; }, get z() { return z; }, setZoom, get live() { return live; }, get tg() { return tg; }, get own() { return [...own]; } }; // 디버그/테스트용
+  window.__exam = { st, pages, parsed, get s() { return s; }, get z() { return z; }, setZoom, get live() { return live; }, get tg() { return tg; }, circle: (n, c) => { const q = parsed.questions.find((x) => x.n === n); const ch = q.choices[c - 1]; return circleOf(pages[ch.p - 1], n, { ...ch, c: ch.c }); }, get own() { return [...own]; } }; // 디버그/테스트용
 }

@@ -158,46 +158,15 @@
     "group": "phys"
   },
   {
-    "file": "papers/paper-phys-ebs04.pdf",
+    "file": "papers/paper-phys-ebs04-2.pdf",
     "name": "수능특강 물리Ⅰ 04강 열역학 법칙 (16문항)",
     "group": "phys",
-    "noTimer": true,
-    "answers": [
-      5,
-      3,
-      3,
-      2,
-      1,
-      4,
-      5,
-      1,
-      4,
-      3,
-      2,
-      5,
-      1,
-      4,
-      3,
-      5
-    ]
+    "noTimer": true
   },
   {
-    "file": "papers/paper-phys-ebs12.pdf",
+    "file": "papers/paper-phys-ebs12-2.pdf",
     "name": "수능특강 물리Ⅰ 12강 도플러 효과 (11문항)",
     "group": "phys",
-    "noTimer": true,
-    "answers": [
-      5,
-      4,
-      3,
-      3,
-      2,
-      4,
-      5,
-      3,
-      4,
-      2,
-      1
-    ]
+    "noTimer": true
   }
 ]

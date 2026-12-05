@@ -6,15 +6,15 @@ import { newState, fmt } from './exam.js';
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // 정답을 직접 준 시험지(글자 정보가 없는 PDF): 문항 수와 정답만 쓰고, 선지 위치는 없다 → 답안지 패널로 마킹
-async function manualParsed(doc, answers) {
+async function manualParsed(doc, answers, skip = 0) {
   const pageSizes = [];
   for (let p = 1; p <= doc.numPages; p++) {
     const v = (await doc.getPage(p)).getViewport({ scale: 1 });
     pageSizes.push([v.width, v.height]);
   }
-  const per = Math.ceil(answers.length / doc.numPages);
+  const per = Math.ceil(answers.length / (doc.numPages - skip)); // skip: 표지 등 문항이 없는 앞쪽 수
   const questions = answers.map((a, i) => ({
-    n: i + 1, p: Math.min(doc.numPages, Math.floor(i / per) + 1), choices: [], answer: a, pts: 1, passage: '', text: '',
+    n: i + 1, p: Math.min(doc.numPages, skip + Math.floor(i / per) + 1), choices: [], answer: a, pts: 1, passage: '', text: '',
   }));
   return {
     v: PARSER_V, numPages: doc.numPages, examPages: doc.numPages, hasKey: true, questions, shorts: [],
@@ -27,7 +27,7 @@ export async function addPaper(file, opts = {}) {
   const id = await db.sha(buf);
   if (await db.get('papers', id)) return { id, dup: true }; // 같은 파일: 파싱 결과 재사용
   const doc = await openPdf(buf);
-  const parsed = opts.answers ? await manualParsed(doc, opts.answers) : await parsePdf(doc);
+  const parsed = opts.answers ? await manualParsed(doc, opts.answers, opts.skip || 0) : await parsePdf(doc);
   doc.destroy?.();
   if (!parsed.questions.length) throw new Error('문항을 찾지 못했습니다. 번호(1. 2. …)와 ①~⑤ 선지가 있는 텍스트 PDF인지 확인해 주세요.');
   await db.put('files', id, buf);
@@ -37,7 +37,7 @@ export async function addPaper(file, opts = {}) {
 }
 
 // 배포에서 빠진 예전 기본 시험지(통짜 N제 등): 이미 기기에 있으면 지운다
-const RETIRED = ['papers/paper-5.pdf', 'papers/paper-7.pdf', 'papers/paper-7-1.pdf', 'papers/paper-7-2.pdf', 'papers/paper-7-3.pdf', 'papers/paper-7-4.pdf', 'papers/paper-7-5.pdf', 'papers/paper-8-1.pdf', 'papers/paper-8-3.pdf', 'papers/paper-8-4.pdf', 'papers/paper-8-5.pdf', 'papers/paper-phys-doppler.pdf', 'papers/paper-phys-wave15.pdf', 'papers/paper-phys-tanseong.pdf', 'papers/paper-phys-ebs04.pdf', 'papers/paper-phys-ebs12.pdf', 'papers/paper-phys-course16.pdf', 'papers/paper-phys-wave15-2.pdf', 'papers/paper-phys-retake-12-16.pdf'];
+const RETIRED = ['papers/paper-5.pdf', 'papers/paper-7.pdf', 'papers/paper-7-1.pdf', 'papers/paper-7-2.pdf', 'papers/paper-7-3.pdf', 'papers/paper-7-4.pdf', 'papers/paper-7-5.pdf', 'papers/paper-8-1.pdf', 'papers/paper-8-3.pdf', 'papers/paper-8-4.pdf', 'papers/paper-8-5.pdf', 'papers/paper-phys-doppler.pdf', 'papers/paper-phys-wave15.pdf', 'papers/paper-phys-tanseong.pdf', 'papers/paper-phys-ebs04.pdf', 'papers/paper-phys-ebs12.pdf', 'papers/paper-phys-course16.pdf', 'papers/paper-phys-wave15-2.pdf', 'papers/paper-phys-retake-12-16.pdf', 'papers/paper-phys-wrongnote-12-16.pdf'];
 
 // 배포된 기본 시험지(public/papers/index.json)를 기기에 한 번만 가져온다. 지운 뒤에는 다시 가져오지 않는다.
 export async function seedBuiltin(onProgress) {
@@ -72,7 +72,7 @@ export async function seedBuiltin(onProgress) {
       if (!res.ok) continue;
       const blob = await res.blob();
       const file = new File([blob], item.file.split('/').pop(), { type: 'application/pdf' });
-      await addPaper(file, { name: item.name, noTimer: item.noTimer, src: item.file, order: i, answers: item.answers, group: item.group, hidden: item.hidden });
+      await addPaper(file, { name: item.name, noTimer: item.noTimer, src: item.file, order: i, answers: item.answers, skip: item.skip, group: item.group, hidden: item.hidden });
       await db.put('state', key, true);
     } catch (err) {
       console.error(err);

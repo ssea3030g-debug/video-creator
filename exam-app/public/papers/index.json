@@ -168,7 +168,7 @@
   {
     "file": "papers/paper-phys-wrongnote-12-16-2.pdf",
     "name": "물리 오답노트 Course 12~16 (해설 포함, 19문항)",
-    "group": "phys",
+    "group": "physwrong",
     "noTimer": true,
     "answers": [
       2,

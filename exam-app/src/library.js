@@ -151,10 +151,11 @@ const SESSIONS = {
   nje: { title: 'N제', sub: '고난도 N제 (파트별)' },
   geo: { title: '기하', sub: '기하 모의고사' },
   phys: { title: '물리', sub: '물리Ⅰ 모의고사' },
+  physwrong: { title: '물리 오답', sub: '틀린 문항 오답노트' },
 };
 
 export async function openLibrary(root, go) {
-  let view = null; // null = 세션 선택, 'mock' | 'nje' | 'geo' | 'phys'
+  let view = null; // null = 세션 선택, 'mock' | 'nje' | 'geo' | 'phys' | 'physwrong'
   let showHidden = false;
   root.innerHTML = `
   <div class="lib">
@@ -190,10 +191,12 @@ export async function openLibrary(root, go) {
       const njeN = all.filter((p) => groupOf(p) === 'nje' && !p.hidden).length;
       const geoN = all.filter((p) => groupOf(p) === 'geo' && !p.hidden).length;
       const physN = all.filter((p) => groupOf(p) === 'phys' && !p.hidden).length;
+      const physwrongN = all.filter((p) => groupOf(p) === 'physwrong' && !p.hidden).length;
       body.innerHTML = `<div class="sessions">
         <button class="sess" data-sess="mock">${pixelLogo('paper')}<b>시험지</b><span>${SESSIONS.mock.sub} · ${mockN}개</span></button>
         <button class="sess" data-sess="geo">${pixelLogo('paper')}<b>기하</b><span>${SESSIONS.geo.sub} · ${geoN}개</span></button>
         <button class="sess" data-sess="phys">${pixelLogo('paper')}<b>물리</b><span>${SESSIONS.phys.sub} · ${physN}개</span></button>
+        <button class="sess" data-sess="physwrong">${pixelLogo('paper')}<b>물리 오답</b><span>${SESSIONS.physwrong.sub} · ${physwrongN}개</span></button>
         <button class="sess" data-sess="nje">${pixelLogo('nje')}<b>N제</b><span>${SESSIONS.nje.sub} · ${njeN}개</span></button>
       </div>`;
       return;

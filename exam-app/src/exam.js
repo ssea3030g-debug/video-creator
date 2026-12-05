@@ -1136,7 +1136,7 @@ export async function openExam(root, id, goBack) {
     sheet.hidden = false;
     sheet.innerHTML = `<div class="panel wide">
       <div class="ph"><b>틀린 문제 모음</b><button data-a="closesheet">닫기</button></div>
-      <p class="muted small">시험지 파일 이름과 틀린 문제가 자동으로 정리되었습니다. 복사하거나 파일로 받을 수 있습니다.</p>
+      <p class="muted small">틀린 문제가 “12: 3, 7, 15” 형식으로 자동 정리되었습니다. 복사하거나 파일로 받을 수 있습니다.</p>
       <textarea id="rpt" readonly class="rpt">${esc(text)}</textarea>
       <div class="actions"><button data-a="copy-report" class="primary">복사하기</button><button data-a="dl-report">파일로 받기</button><button data-a="result">결과로 돌아가기</button></div>
     </div>`;

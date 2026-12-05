@@ -166,8 +166,8 @@
     "noTimer": true
   },
   {
-    "file": "papers/paper-phys-retake-12-16.pdf",
-    "name": "오답 다시 풀기 Course 12~16 (19문항)",
+    "file": "papers/paper-phys-wrongnote-12-16.pdf",
+    "name": "물리 오답노트 Course 12~16 (해설 포함, 19문항)",
     "group": "phys",
     "noTimer": true,
     "answers": [

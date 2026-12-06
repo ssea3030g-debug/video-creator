@@ -136,12 +136,10 @@
     "noTimer": true
   },
   {
-    "file": "papers/paper-phys-course11-gup.pdf",
+    "file": "papers/paper-phys-course11-gup-2.pdf",
     "name": "Course 11 등급 UP (열기관과 엔트로피, 7문항)",
     "group": "phys",
-    "noTimer": true,
-    "answers": [2, 1, 3, 5, 4, 4, 2],
-    "qpages": [1, 1, 1, 1, 2, 2, 2]
+    "noTimer": true
   },
   {
     "file": "papers/paper-phys-course12.pdf",

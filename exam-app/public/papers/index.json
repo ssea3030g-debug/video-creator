@@ -222,6 +222,14 @@
     ]
   },
   {
+    "file": "papers/paper-phys-wrongnote-thermo.pdf",
+    "name": "물리 오답노트 열역학·엔트로피 (Course 9~11 + 수특 열기관, 해설 포함, 13문항)",
+    "group": "physwrong",
+    "noTimer": true,
+    "answers": [5, 5, 2, 2, 5, 1, 5, 3, 5, 4, 4, 2, 1],
+    "qpages": [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 7, 8]
+  },
+  {
     "file": "papers/paper-phys-ebs04-2.pdf",
     "name": "수능특강 물리Ⅰ 04강 열역학 법칙 (16문항)",
     "group": "phys",

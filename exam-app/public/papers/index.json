@@ -5,6 +5,11 @@
     "group": "mock"
   },
   {
+    "file": "papers/paper-4-3.pdf",
+    "name": "독서 v2 오답 7문항 (7·12·15·17·19·21·22, 지문 포함)",
+    "group": "mock"
+  },
+  {
     "file": "papers/paper-3.pdf",
     "name": "독서 모의고사 v3 (v2의 쉬운 버전)",
     "group": "mock"

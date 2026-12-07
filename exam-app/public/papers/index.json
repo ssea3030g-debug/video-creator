@@ -1,5 +1,10 @@
 [
   {
+    "file": "papers/paper-final-1.pdf",
+    "name": "독서 기말고사 시험지 (중간고사 수준 보완판)",
+    "group": "mock"
+  },
+  {
     "file": "papers/paper-4-2.pdf",
     "name": "독서 모의고사 v2 (선지 보완판)",
     "group": "mock"

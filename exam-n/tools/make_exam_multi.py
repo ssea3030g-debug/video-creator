@@ -16,6 +16,7 @@ def split_sets(text):
     return out
 
 M.CSS += '.figw{display:block;width:60%;margin:4px auto 6px}'
+M.CSS += os.environ.get("CSS_EXTRA", "")  # 조판 밀도 조정용(예: 중간고사 14쪽에 맞추기)
 
 def exam_html(qmd, pdir, fig_path):
     sets = split_sets(open(qmd, encoding="utf-8").read())
@@ -29,6 +30,10 @@ def exam_html(qmd, pdir, fig_path):
     inst = ('<div class="inst">※반, 번호, 이름, 과목코드(' + M.digits_box("01") + ')를 입력하시오.<br>'
             f'※선택형 ({nq}) 문항 ({M.digits_box("01")}번~{M.digits_box(f"{nq:02d}")}번)임.<br>'
             f'※단답형 ({nd}) 문항은 해당 지문의 선택형 문항 뒤에 있음.</div>')
+    if os.environ.get("INST") == "mid":  # 2학기 중간고사 안내문
+        inst = ('<div class="inst">※반, 번호, 이름, 과목코드(' + M.digits_box("01") + ')를 입력하시오.<br>'
+                f'※선택형 ({nq}) 문항 ({M.digits_box("01")}번~{M.digits_box(f"{nq:02d}")}번), 단답형 ({nd}) 문항임.<br>'
+                '※단답형 답은 OMR카드 앞면에 검정색 볼펜으로 작성하시오.</div>')
     parts = [f"<html><head><meta charset='utf-8'><style>{M.CSS}</style></head><body><div class='cols'>", hd, inst]
     for s in sets:
         passage = open(os.path.join(pdir, s["file"]), encoding="utf-8").read().strip().split("\n\n")

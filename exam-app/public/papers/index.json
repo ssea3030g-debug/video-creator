@@ -35,6 +35,11 @@
     "group": "mock"
   },
   {
+    "file": "papers/paper-8-6.pdf",
+    "name": "독서 v6 오답 (2·16·19·27·단답형1, 지문 포함)",
+    "group": "mock"
+  },
+  {
     "file": "papers/paper-4.pdf",
     "name": "독서 모의고사 v2 (보완 전)",
     "group": "mock",

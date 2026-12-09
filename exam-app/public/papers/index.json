@@ -133,6 +133,12 @@
     "group": "geo"
   },
   {
+    "file": "papers/paper-math2-1.pdf",
+    "name": "수학Ⅱ 오답 4문항 (수능특강 0122·0123·0170·0171, 해설 포함)",
+    "group": "math",
+    "noTimer": true
+  },
+  {
     "file": "papers/paper-phys-course09.pdf",
     "name": "Course 09 열역학 법칙 + 등급 UP",
     "group": "phys",

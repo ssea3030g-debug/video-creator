@@ -229,12 +229,17 @@ S.render.engine = 'CYCLES'; cy = S.cycles; cy.device = 'CPU'; cy.samples = SPP; 
 cy.max_bounces = 10; cy.transmission_bounces = 6; cy.transparent_max_bounces = 12; cy.caustics_reflective = cy.caustics_refractive = False; cy.sample_clamp_indirect = 6; cy.blur_glossy = .5
 S.render.resolution_x = W; S.render.resolution_y = W * 9 // 16; S.render.use_persistent_data = True; S.render.fps = FPS
 S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; S.view_settings.exposure = -.95
-seapts = [(x, y) for x in (-1.2, 0, 1.2) for y in (-1.2, 0, 1.2)]; dist = np.array([np.argmin((V_[0] - X.ravel()) ** 2 + (V_[1] - Y.ravel()) ** 2) for V_ in seapts])
-for f in range(F0, F1 + 1):
+# 렌더용 바다: 매 프레임 물결을 계산한 뒤, 뗏목 밑의 잔물결만 눌러서 옮겨 담는다
+surf = bpy.data.objects.new('surf', me.copy()); C.objects.link(surf); sea.hide_render = True
+for f in range(F0, F1 + 1, int(os.environ.get('STEP', 1))):
+    if out.endswith('/') and os.path.exists(f'{out}{f:04d}.png'): continue                 # 끊겨도 이어서
     S.frame_set(f); t = f / FPS
-    ev = sea.evaluated_get(bpy.context.evaluated_depsgraph_get()); z = np.array([ev.data.vertices[int(i)].co.z for i in dist]); P = np.array(seapts)
-    ax, ay, c = np.linalg.lstsq(np.c_[P, np.ones(9)], z, rcond=None)[0]                 # 물결에 맞춰 뗏목이 뜨고 기운다
-    RAFT.location = (0, 0, c - .03); RAFT.rotation_euler = (math.atan(ay) * .8, -math.atan(ax) * .8, 0); HANG.rotation_euler = (.05 * math.sin(t * 2.2), .06 * math.sin(t * 1.9 + 1) + math.atan(ax) * .6, 0)
+    ev = sea.evaluated_get(bpy.context.evaluated_depsgraph_get()); P = np.empty(len(ev.data.vertices) * 3, np.float32); ev.data.vertices.foreach_get('co', P); P = P.reshape(-1, 3)
+    d = np.hypot(np.maximum(np.abs(P[:, 0]) - 1.45, 0), np.maximum(np.abs(P[:, 1]) - 1.4, 0)); k = d < 1e-6
+    ax, ay, c = np.linalg.lstsq(np.c_[P[k, :2], np.ones(k.sum())], P[k, 2], rcond=None)[0]     # 물결에 맞춰 뗏목이 뜨고 기운다
+    w = np.clip(d / 1.6, 0, 1); w = .28 + .72 * w * w * (3 - 2 * w); n_ = d < 1.7; pl = ax * P[:, 0] + ay * P[:, 1] + c; P[n_, 2] = (pl + (P[:, 2] - pl) * w)[n_]
+    surf.data.vertices.foreach_set('co', P.ravel()); surf.data.update()
+    RAFT.location = (0, 0, c - .02); RAFT.rotation_euler = (math.atan(ay), -math.atan(ax), 0); HANG.rotation_euler = (.05 * math.sin(t * 2.2), .06 * math.sin(t * 1.9 + 1) + math.atan(ax) * .6, 0)
     ld.energy = 42 * (1 + .06 * math.sin(t * 17) * math.sin(t * 11.3))
     p = CAM + Vector((.02 * math.sin(t * 1.1) + .05 * t, .06 * t, .018 * math.sin(t * 1.6))); aim(p, (.12, .4, .62 + .01 * math.sin(t * 1.3)), .006 * math.sin(t * .9))
-    S.render.filepath = out if out.endswith('.png') else f'{out}{f:04d}.png'; bpy.ops.render.render(write_still=True)
+    S.render.filepath = out if out.endswith('.png') else f'{out}{f:04d}.png'; bpy.ops.render.render(write_still=True); print('RAFT', f, round(c, 3), round(math.degrees(ax), 1), round(math.degrees(ay), 1), flush=True)

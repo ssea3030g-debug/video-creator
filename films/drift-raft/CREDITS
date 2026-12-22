@@ -1,1 +1,2 @@
-- 외부 그림·효과음 없음. 화면은 scene.glsl, 소리는 mix.py로 합성.
+- Poly Haven (CC0): Lantern_01, planter_box_01, weed_plant_02, wooden_bucket_01, wooden_crate_01, boulder_01, rough_wood, brown_mud_leaves_01, belfast_sunset_puresky
+- 뗏목·밧줄·바다·등대: scene.py로 직접 생성. 소리: mix.py 합성.

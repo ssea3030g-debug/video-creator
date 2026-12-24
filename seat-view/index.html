@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>THE SIX 좌석 시야</title>
+<meta name="claude:search" content="테니스 대회 THE SIX의 경기장을 3D로 재현한 좌석 시야 미리보기. 좌석 배치도에서 구역과 좌석을 고르면 그 자리에 앉은 1인칭 시점으로 이동하고, 랠리를 보며 거리·눈높이·난간 가림·가격을 확인하고 좌석끼리 비교한다. 어두운 남보라색 실내 경기장에 붉은 코트. 좌석 뷰 시뮬레이터, seat view, 3D stadium.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app" data-mode="over">
+  <section id="stage" aria-label="3D 경기장">
+    <canvas id="gl" tabindex="0" aria-label="경기장 3D 화면. 끌어서 둘러보고, 구역이나 좌석을 누르면 이동합니다."></canvas>
+    <div id="load"><b>경기장을 짓는 중</b><span>좌석 15,000여 개를 놓고 있습니다</span></div>
+    <div id="tip" hidden></div>
+    <div id="where" hidden><button id="back" type="button">전체 보기</button><p id="wtxt"></p></div>
+    <div id="hint">구역을 누르면 좌석이 열립니다. 끌면 돌아가고, 휠이나 두 손가락으로 확대합니다.</div>
+    <div id="tools">
+      <div class="seg" id="zoom" role="group" aria-label="배율"><button type="button" data-z="1" aria-pressed="true">맨눈</button><button type="button" data-z="2.5" aria-pressed="false">2.5배</button><button type="button" data-z="8" aria-pressed="false">쌍안경 8배</button></div>
+      <div class="seg" role="group" aria-label="장면"><button type="button" id="aim">코트 보기</button><button type="button" id="crowd" aria-pressed="true">관중</button><button type="button" id="play" aria-pressed="true">랠리</button><button type="button" id="snd" aria-pressed="false">소리</button></div>
+    </div>
+  </section>
+  <aside id="panel">
+    <header><h1>THE SIX 좌석 시야</h1><p>네이버 아레나 앳 인스파이어, 2026.12.25–27</p></header>
+    <label class="fld" for="match">경기<select id="match"></select></label>
+    <div id="mapbox"><svg id="map" viewBox="3 -3 322 272" role="group" aria-label="좌석 배치도"></svg></div>
+    <div id="detail"></div>
+    <section id="over">
+      <h2>좌석 등급</h2><p class="sub">등급을 누르면 그 등급만 켜집니다. 여러 개를 함께 켤 수 있습니다.</p>
+      <ul id="grades"></ul>
+      <h2>바로 앉아보기</h2>
+      <div id="picks"></div>
+    </section>
+    <section id="cmp" hidden><h2>담아 둔 좌석</h2><div id="cards"></div></section>
+    <details id="notes">
+      <summary>어디까지가 실제 정보인가요</summary>
+      <p><b>공식 정보.</b> 구역 모양과 등급 구분, 경기 일정과 가격은 <a href="https://booking.naver.com/wlticket/thesix">예매 페이지</a>의 좌석 배치도와 가격표에서 가져왔습니다. 배치도는 실제 비율이 아니어서 <a href="https://www.inspireresorts.com/ko/entertainment/inspire-arena/inspire-arena">경기장 공식 치수</a>(바닥 46×30m, 가변석을 빼면 70×54m, 조명 설치 높이 22.5m)에 맞춰 늘렸습니다. 코트와 네트는 규격 치수입니다.</p>
+      <p><b>추정.</b> 층 높이, 줄마다의 단차, 열 수와 좌석 번호는 공개된 자료가 없어 관람 후기와 현장 사진으로 잡았습니다. 열은 코트 쪽부터, 번호는 코트를 보고 왼쪽부터 셉니다. 예매 화면의 열·번호와 다를 수 있습니다. 코트 색과 전광판은 같은 경기장에서 열린 지난 테니스 경기를 참고했습니다.</p>
+      <p><b>난간.</b> 3층 난간 높이는 공식 시야 방해석 A 줄에서 손잡이가 코트를 가로지르도록 맞췄습니다. 카메라, 기자석 같은 임시 설치물은 넣지 않았습니다. 선수와 랠리는 실제 인물이 아닌 모형입니다.</p>
+      <p>팬이 만든 비공식 미리보기이며 예매 기능은 없습니다.</p>
+    </details>
+  </aside>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="arena-data.js"></script>
+<script src="arena.js"></script>
+<script src="rally.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
